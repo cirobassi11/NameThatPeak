@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 import rasterio
 from scipy.ndimage import map_coordinates
+import config
 
 @dataclass
 class Dem:
@@ -35,3 +36,22 @@ def elevation_at(dem: Dem, latitudes_deg: np.ndarray, longitudes_deg: np.ndarray
         order=1,            # bilinear interpolation (weighted mean of the 4 nearest cells)
         cval=np.nan         # value if the position is outside the matrix
     )
+
+def points_along_ray(latitude_deg: float, longitude_deg: float, azimuth_deg: float, distances_m: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return latitudes and longitudes (degrees) reached from a point along an azimuth."""
+    latitude = np.radians(latitude_deg) # sine and cosine of numpy work in radians
+    azimuth = np.radians(azimuth_deg)
+    arcs = distances_m / config.EARTH_RADIUS_M  # distances as angles at the center of the Earth (radians = arc length / radius)
+
+    # Destination points on a sphere
+    latitudes = np.arcsin(
+        np.sin(latitude) * np.cos(arcs)                         # contribution of the starting latitude
+        + np.cos(latitude) * np.sin(arcs) * np.cos(azimuth)     # contribution of the northward movement
+    )
+    # Change in longitude: positive going east, negative going west
+    longitude_offsets = np.arctan2(
+        np.sin(azimuth) * np.sin(arcs) * np.cos(latitude),      # component due to the eastward movement
+        np.cos(arcs) - np.sin(latitude) * np.sin(latitudes),    # component along the starting meridian
+    )
+
+    return np.degrees(latitudes), longitude_deg + np.degrees(longitude_offsets)     # back to degrees, offset added to the starting longitude
