@@ -20,9 +20,9 @@ def load_dem(path: str) -> Dem:
     with rasterio.open(path) as tile:
         return Dem(
             elevations_m=tile.read(1),  # a DEM has a single band (the elevation in metres)
-            north_deg=tile.bounds.top,  # Top edge of the matrix
-            west_deg=tile.bounds.left,  # Left edge of the matrix
-            cell_size_deg=tile.res[0],  # Cells are squares, so one of the two sizes is enough
+            north_deg=tile.bounds.top,  # top edge of the matrix
+            west_deg=tile.bounds.left,  # left edge of the matrix
+            cell_size_deg=tile.res[0],  # cells are squares, so one of the two sizes is enough
         )
 
 def elevation_at(dem: Dem, latitudes_deg: np.ndarray, longitudes_deg: np.ndarray) -> np.ndarray:
@@ -55,3 +55,10 @@ def points_along_ray(latitude_deg: float, longitude_deg: float, azimuth_deg: flo
     )
 
     return np.degrees(latitudes), longitude_deg + np.degrees(longitude_offsets)     # back to degrees, offset added to the starting longitude
+
+def elevation_angles(elevations_m: np.ndarray, distances_m: np.ndarray, observer_elevation_m: float) -> np.ndarray:
+    """Return the angles (degrees above the horizontal) at which an observer sees the given points."""
+    # how much distant points drop below the horizontal because the Earth is curved, reduced by refraction
+    drops_m = distances_m**2 / (2 * config.EARTH_RADIUS_M) * (1 - config.REFRACTION_COEFFICIENT)
+    heights_m = elevations_m - drops_m - observer_elevation_m   # apparent height above the observer
+    return np.degrees(np.arctan2(heights_m, distances_m))       # angle of a right triangle from its two sides
