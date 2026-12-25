@@ -2,3 +2,10 @@
 
 EARTH_RADIUS_M = 6_371_000      # mean radius of the Earth (meters)
 REFRACTION_COEFFICIENT = 0.13   # fraction of the Earth's curvature compensated by atmospheric refraction
+
+OBSERVER_HEIGHT_M = 1.7             # height of the camera above the ground (meters)
+
+SKYLINE_AZIMUTH_STEP_DEG = 0.1      # sampling step of the skyline (degrees)
+SKYLINE_MIN_DISTANCE_M = 100        # first point along each ray: skips the ground around the observer (meters)
+SKYLINE_MAX_DISTANCE_M = 100_000    # last point along each ray (meters)
+SKYLINE_DISTANCE_STEP_M = 30        # step between points, about one DEM cell (meters)

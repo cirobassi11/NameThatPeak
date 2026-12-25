@@ -62,3 +62,18 @@ def elevation_angles(elevations_m: np.ndarray, distances_m: np.ndarray, observer
     drops_m = distances_m**2 / (2 * config.EARTH_RADIUS_M) * (1 - config.REFRACTION_COEFFICIENT)
     heights_m = elevations_m - drops_m - observer_elevation_m   # apparent height above the observer
     return np.degrees(np.arctan2(heights_m, distances_m))       # angle of a right triangle from its two sides
+
+def render_skyline(dem: Dem, latitude_deg: float, longitude_deg: float) -> tuple[np.ndarray, np.ndarray]:
+    """Return the 360° skyline seen from a point: azimuths and elevation angles (degrees)."""
+    observer_elevation_m = elevation_at(dem, np.array([latitude_deg]), np.array([longitude_deg]))[0] + config.OBSERVER_HEIGHT_M # altitude of the observer
+
+    azimuths_deg = np.arange(0, 360, config.SKYLINE_AZIMUTH_STEP_DEG)                                                       # all the directions (0, 0.1, 0.2, ... 359.9)
+    distances_m = np.arange(config.SKYLINE_MIN_DISTANCE_M, config.SKYLINE_MAX_DISTANCE_M, config.SKYLINE_DISTANCE_STEP_M)   # all the distances (100, 130, 160, ...)
+
+    skyline_deg = np.zeros(len(azimuths_deg)) # skyline initialization
+    for index, azimuth_deg in enumerate(azimuths_deg):                                                              # iteration on directions
+        latitudes_deg, longitudes_deg = points_along_ray(latitude_deg, longitude_deg, azimuth_deg, distances_m)     # coordinates of the points
+        elevations_m = elevation_at(dem, latitudes_deg, longitudes_deg)                                             # altitude of the points
+        angles_deg = elevation_angles(elevations_m, distances_m, observer_elevation_m)                              # angular altitude of the points 
+        skyline_deg[index] = np.nanmax(angles_deg)                                                                  # the point that looks highest hides all the others (nan = outside the DEM)
+    return azimuths_deg, skyline_deg
