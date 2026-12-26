@@ -17,3 +17,5 @@ PHOTO_GAUSSIAN_KERNEL_PX = 5        # side of the Gaussian filter window, must b
 
 CANNY_LOW_THRESHOLD = 30            # below this gradient a pixel is discarded
 CANNY_HIGH_THRESHOLD = 90           # above this gradient a pixel is a strong edge; in between it is weak
+
+SKYLINE_MEDIAN_COLUMNS = 5          # window of the median filter that removes the spikes, must be odd (columns)

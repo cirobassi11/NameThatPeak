@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps
 import config
+from scipy.ndimage import median_filter
 
 def load_photo(photo_file) -> np.ndarray:
     """Read a photo as a matrix of RGB pixels (height x width x 3)."""
@@ -28,3 +29,11 @@ def detect_edges(photo: np.ndarray) -> np.ndarray:
         config.CANNY_HIGH_THRESHOLD,
         L2gradient=True     # exact gradient strength: sqrt(gx² + gy²) instead of |gx| + |gy|
     )
+
+def skyline_from_edges(edges: np.ndarray) -> np.ndarray:
+    """Return the row of the skyline in each column (NaN where there are no edges)."""
+    is_edge = edges > 0
+    first_edge_rows = is_edge.argmax(axis=0)        # first edge from the top in each column
+    skyline_rows = median_filter(first_edge_rows, size=config.SKYLINE_MEDIAN_COLUMNS).astype(float)     # removes the spikes with median filter
+    skyline_rows[~is_edge.any(axis=0)] = np.nan     # columns without edges: skyline unknown
+    return skyline_rows
