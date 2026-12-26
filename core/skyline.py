@@ -30,12 +30,11 @@ def detect_edges(photo: np.ndarray) -> np.ndarray:
         L2gradient=True     # exact gradient strength: sqrt(gx² + gy²) instead of |gx| + |gy|
     )
 
-def skyline_from_edges(edges: np.ndarray) -> np.ndarray:
-    """Return the row of the skyline in each column (NaN where there are no edges)."""
-    is_edge = edges > 0
-    first_edge_rows = is_edge.argmax(axis=0)        # first edge from the top in each column
-    skyline_rows = median_filter(first_edge_rows, size=config.SKYLINE_MEDIAN_COLUMNS).astype(float)     # removes the spikes with median filter
-    skyline_rows[~is_edge.any(axis=0)] = np.nan     # columns without edges: skyline unknown
+def skyline_from_mask(is_land: np.ndarray) -> np.ndarray:
+    """Return the row of the skyline in each column (NaN where unknown), given which pixels are land (or edges)."""
+    first_land_rows = is_land.argmax(axis=0)        # first land pixel from the top in each column
+    skyline_rows = median_filter(first_land_rows, size=config.SKYLINE_MEDIAN_COLUMNS).astype(float)     # removes the spikes with median filter
+    skyline_rows[~is_land.any(axis=0) | is_land[0]] = np.nan        # only sky, or no sky at the top: skyline unknown
     return skyline_rows
 
 def sky_probability(photo: np.ndarray) -> np.ndarray:
@@ -49,3 +48,14 @@ def sky_probability(photo: np.ndarray) -> np.ndarray:
     network = cv2.dnn.readNetFromONNX(config.SKY_MODEL_FILE) # load the network from the file
     network.setInput(network_input)
     return network.forward()[0, 0]      # first photo, first channel. Returns a 320 x 320 matrix with the probability of sky (0-1) of each pixel
+
+def canny_skyline(photo: np.ndarray) -> np.ndarray:
+    """Return the skyline of a photo using Canny (course method)."""
+    edges = detect_edges(preprocess(photo))
+    return skyline_from_mask(edges > 0)
+
+def network_skyline(photo: np.ndarray) -> np.ndarray:
+    """Return the skyline of a photo using the neural network (default method)."""
+    height_px, width_px = preprocess(photo).shape[:2]       # same size as in canny_skyline
+    probability = cv2.resize(sky_probability(photo), (width_px, height_px), interpolation=cv2.INTER_LINEAR)     # 320 x 320 -> photo proportions
+    return skyline_from_mask(probability <= config.SKY_THRESHOLD)       # land = not sky

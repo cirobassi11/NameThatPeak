@@ -24,3 +24,5 @@ SKY_MODEL_FILE = "data/models/skyseg.onnx"      # pretrained sky segmentation ne
 SKY_NETWORK_INPUT_PX = 320                      # the network only accepts 320 x 320 images (pixels)
 SKY_NETWORK_MEAN = (0.485, 0.456, 0.406)        # mean of R, G, B in the training photos
 SKY_NETWORK_STD = (0.229, 0.224, 0.225)         # standard deviation of R, G, B in the training photos
+
+SKY_THRESHOLD = 0.5         # a pixel is sky if its probability is above this value
