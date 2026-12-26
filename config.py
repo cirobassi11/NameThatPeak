@@ -14,3 +14,6 @@ DEM_FOLDER = "data/dem"     # folder with the DEM tiles (GeoTIFF files)
 
 PHOTO_WORKING_WIDTH_PX = 1024       # photos are reduced to this width before processing (pixels)
 PHOTO_GAUSSIAN_KERNEL_PX = 5        # side of the Gaussian filter window, must be odd (pixels)
+
+CANNY_LOW_THRESHOLD = 30            # below this gradient a pixel is discarded
+CANNY_HIGH_THRESHOLD = 90           # above this gradient a pixel is a strong edge; in between it is weak
