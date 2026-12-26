@@ -28,7 +28,21 @@ Requires Python 3.11 or newer.
    python -m pip install -r requirements.txt
    ```
 
-4. Start the application:
+4. Download the elevation data (Copernicus GLO-30, about 600 MB, no account needed). These 15 tiles cover the Dolomites and the surrounding area (45–48° N, 9–14° E):
+
+   ```bash
+   mkdir -p data/dem
+   for lat in 45 46 47; do
+     for lon in 009 010 011 012 013; do
+       name=Copernicus_DSM_COG_10_N${lat}_00_E${lon}_00_DEM
+       curl --fail -o data/dem/$name.tif https://copernicus-dem-30m.s3.amazonaws.com/$name/$name.tif
+     done
+   done
+   ```
+
+   To use the app in another area, change the latitudes and longitudes. Source: [Copernicus DEM on AWS](https://registry.opendata.aws/copernicus-dem/).
+
+5. Start the application:
 
    ```bash
    streamlit run app.py

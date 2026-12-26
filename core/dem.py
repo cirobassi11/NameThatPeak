@@ -3,7 +3,8 @@
 from dataclasses import dataclass
 
 import numpy as np
-import rasterio
+from pathlib import Path
+from rasterio.merge import merge
 from scipy.ndimage import map_coordinates
 import config
 
@@ -15,15 +16,16 @@ class Dem:
     west_deg: float             # longitude of the western edge of the matrix (degrees)
     cell_size_deg: float        # side of one cell of the matrix (degrees)
 
-def load_dem(path: str) -> Dem:
-    """Read a DEM tile from a GeoTIFF file."""
-    with rasterio.open(path) as tile:
-        return Dem(
-            elevations_m=tile.read(1),  # a DEM has a single band (the elevation in metres)
-            north_deg=tile.bounds.top,  # top edge of the matrix
-            west_deg=tile.bounds.left,  # left edge of the matrix
-            cell_size_deg=tile.res[0],  # cells are squares, so one of the two sizes is enough
-        )
+def load_dem() -> Dem:
+    """Read all the DEM tiles (GeoTIFF files) and join them into a single matrix."""
+    tile_paths = sorted(Path(config.DEM_FOLDER).glob("*.tif"))      # all the .tif files in the folder
+    elevations_m, transform = merge(tile_paths, nodata=np.nan)      # cells not covered by any tile become nan
+    return Dem(
+        elevations_m=elevations_m[0],   # a DEM has a single band (the elevation in meters)
+        north_deg=transform.f,          # top edge of the matrix
+        west_deg=transform.c,           # left edge of the matrix
+        cell_size_deg=transform.a,      # cells are squares, so one of the two sizes is enough
+    )
 
 def elevation_at(dem: Dem, latitudes_deg: np.ndarray, longitudes_deg: np.ndarray) -> np.ndarray:
     """Return the elevations (meters) at the given points, NaN outside the DEM."""

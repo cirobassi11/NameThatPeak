@@ -9,3 +9,5 @@ SKYLINE_AZIMUTH_STEP_DEG = 0.1      # sampling step of the skyline (degrees)
 SKYLINE_MIN_DISTANCE_M = 100        # first point along each ray: skips the ground around the observer (meters)
 SKYLINE_MAX_DISTANCE_M = 100_000    # last point along each ray (meters)
 SKYLINE_DISTANCE_STEP_M = 30        # step between points, about one DEM cell (meters)
+
+DEM_FOLDER = "data/dem"     # folder with the DEM tiles (GeoTIFF files)
