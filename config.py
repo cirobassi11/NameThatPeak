@@ -19,3 +19,8 @@ CANNY_LOW_THRESHOLD = 30            # below this gradient a pixel is discarded
 CANNY_HIGH_THRESHOLD = 90           # above this gradient a pixel is a strong edge; in between it is weak
 
 SKYLINE_MEDIAN_COLUMNS = 5          # window of the median filter that removes the spikes, must be odd (columns)
+
+SKY_MODEL_FILE = "data/models/skyseg.onnx"      # pretrained sky segmentation network
+SKY_NETWORK_INPUT_PX = 320                      # the network only accepts 320 x 320 images (pixels)
+SKY_NETWORK_MEAN = (0.485, 0.456, 0.406)        # mean of R, G, B in the training photos
+SKY_NETWORK_STD = (0.229, 0.224, 0.225)         # standard deviation of R, G, B in the training photos

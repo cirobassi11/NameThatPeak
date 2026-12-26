@@ -37,3 +37,15 @@ def skyline_from_edges(edges: np.ndarray) -> np.ndarray:
     skyline_rows = median_filter(first_edge_rows, size=config.SKYLINE_MEDIAN_COLUMNS).astype(float)     # removes the spikes with median filter
     skyline_rows[~is_edge.any(axis=0)] = np.nan     # columns without edges: skyline unknown
     return skyline_rows
+
+def sky_probability(photo: np.ndarray) -> np.ndarray:
+    """Return the probability (0-1) that each pixel is sky, as a 320 x 320 matrix, using a neural network."""
+    size_px = (config.SKY_NETWORK_INPUT_PX, config.SKY_NETWORK_INPUT_PX)
+    reduced = cv2.resize(photo, size_px, interpolation=cv2.INTER_LINEAR)
+    normalized = (reduced / 255 - config.SKY_NETWORK_MEAN) / config.SKY_NETWORK_STD     # from 0-255 to 0-1 (the network is trained on small values centered on 0)
+    channels_first = normalized.transpose(2, 0, 1)      # (rows, columns, channels) -> (channels, rows, columns)
+    batch = channels_first[np.newaxis]                  # the network expects a group of photos: here just one
+    network_input = batch.astype(np.float32)            # the network uses 32-bit numbers
+    network = cv2.dnn.readNetFromONNX(config.SKY_MODEL_FILE) # load the network from the file
+    network.setInput(network_input)
+    return network.forward()[0, 0]      # first photo, first channel. Returns a 320 x 320 matrix with the probability of sky (0-1) of each pixel

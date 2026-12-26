@@ -42,7 +42,16 @@ Requires Python 3.11 or newer.
 
    To use the app in another area, change the latitudes and longitudes. Source: [Copernicus DEM on AWS](https://registry.opendata.aws/copernicus-dem/).
 
-5. Start the application:
+5. Download the sky segmentation network (U²-Net, 176 MB, no account needed). It finds the sky in the photo:
+
+   ```bash
+   mkdir -p data/models
+   curl -L --fail -o data/models/skyseg.onnx https://huggingface.co/JianyuanWang/skyseg/resolve/main/skyseg.onnx
+   ```
+
+   Source: [skyseg on Hugging Face](https://huggingface.co/JianyuanWang/skyseg).
+
+6. Start the application:
 
    ```bash
    streamlit run app.py
