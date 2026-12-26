@@ -11,3 +11,6 @@ SKYLINE_MAX_DISTANCE_M = 100_000    # last point along each ray (meters)
 SKYLINE_DISTANCE_STEP_M = 30        # step between points, about one DEM cell (meters)
 
 DEM_FOLDER = "data/dem"     # folder with the DEM tiles (GeoTIFF files)
+
+PHOTO_WORKING_WIDTH_PX = 1024       # photos are reduced to this width before processing (pixels)
+PHOTO_GAUSSIAN_KERNEL_PX = 5        # side of the Gaussian filter window, must be odd (pixels)

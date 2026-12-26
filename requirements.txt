@@ -2,3 +2,5 @@ numpy
 rasterio
 matplotlib
 scipy
+opencv-python
+Pillow
