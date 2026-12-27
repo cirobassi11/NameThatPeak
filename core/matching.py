@@ -3,6 +3,7 @@
 import numpy as np
 import config
 from scipy.ndimage import uniform_filter1d
+from scipy.signal import correlate
 
 def focal_length_px(focal_length_35mm: float, width_px: int, height_px: int) -> float:
     """Convert a 35 mm equivalent focal length to pixels."""
@@ -30,3 +31,23 @@ def resample_skyline(azimuths_deg: np.ndarray, elevations_deg: np.ndarray) -> tu
     columns_per_step = max(1, round(len(azimuths_deg) / len(new_azimuths_deg)))         # how many columns are there for each new sample
     smoothed_deg = uniform_filter1d(elevations_deg, size=columns_per_step)              # averages the columns of each step: avoids aliasing
     return new_azimuths_deg, np.interp(new_azimuths_deg, azimuths_deg, smoothed_deg)    # linear interpolation
+
+def alignment_errors(photo_deg: np.ndarray, dem_deg: np.ndarray) -> np.ndarray:
+    """Slide the photo skyline along the 360° DEM skyline and return the error (degrees) at each position, ignoring the mean heights."""
+    n = len(photo_deg)      # number of samples from the photo
+    circle_deg = np.concatenate([dem_deg, dem_deg[:n - 1]])     # after 359.9° it starts again from 0°
+    centered_deg = photo_deg - photo_deg.mean()                 # subtract the mean (don't know the camera's tilt)
+    window = np.ones(n) / n                                     # correlating with this gives the mean of each window
+
+    products = correlate(circle_deg, centered_deg / n, mode="valid")                        # cross-correlation
+    window_means = correlate(circle_deg, window, mode="valid")                              # mean, in the window
+    window_variances = correlate(circle_deg**2, window, mode="valid") - window_means**2     # variance = mean of the squares − square of the mean
+
+    squared_errors = photo_deg.var() + window_variances - 2 * products      # (a - b)² = a² + b² - 2ab
+    return np.sqrt(np.maximum(squared_errors, 0))                           # maximum: rounding could give negative values
+
+def find_camera_azimuth(photo_azimuths_deg: np.ndarray, photo_deg: np.ndarray, dem_azimuths_deg: np.ndarray, dem_deg: np.ndarray) -> tuple[float, float]:
+    """Return the azimuth of the photo center (degrees from north) and the alignment error (degrees)."""
+    errors_deg = alignment_errors(photo_deg, dem_deg)
+    best = errors_deg.argmin()      # position of the left edge of the photo
+    return (dem_azimuths_deg[best] - photo_azimuths_deg[0]) % 360, errors_deg[best]     # returns the direction of the camera and the error
