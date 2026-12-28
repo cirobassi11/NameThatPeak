@@ -10,12 +10,17 @@ def focal_length_px(focal_length_35mm: float, width_px: int, height_px: int) -> 
     diagonal_px = np.hypot(width_px, height_px)     # Pythagoras
     return focal_length_35mm * diagonal_px / config.FULL_FRAME_DIAGONAL_MM
 
-def pixels_to_angles(columns_px: np.ndarray, rows_px: np.ndarray, width_px: int, height_px: int, focal_px: float) -> tuple[np.ndarray, np.ndarray]:
-    """Return the azimuth and the elevation of each pixel, in degrees, for a level camera."""
-    x = columns_px - (width_px - 1) / 2         # horizontal distance from the center (pixel): positive to the right
-    y = (height_px - 1) / 2 - rows_px           # vertical distance from the center (pixel): positive upwards
-    azimuths_deg = np.degrees(np.arctan(x / focal_px))
-    elevations_deg = np.degrees(np.arctan(y / np.hypot(x, focal_px)))
+def pixels_to_angles(columns_px: np.ndarray, rows_px: np.ndarray, width_px: int, height_px: int, focal_px: float, pitch_deg: float = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Return the azimuth (from the photo center) and the elevation of each pixel, in degrees, for a camera tilted by pitch_deg (positive: upwards)."""
+    x = columns_px - (width_px - 1) / 2         # horizontal distance from the center (in pixel): positive to the right
+    y = (height_px - 1) / 2 - rows_px           # vertical distance from the center (in pixel): positive upwards
+
+    pitch = np.radians(pitch_deg)
+    up = y * np.cos(pitch) + focal_px * np.sin(pitch)           # rotation: how high the pixel really is
+    forward = focal_px * np.cos(pitch) - y * np.sin(pitch)      # rotation: how far in front of us it really is
+
+    azimuths_deg = np.degrees(np.arctan(x / forward))
+    elevations_deg = np.degrees(np.arctan(up / np.hypot(x, forward)))
     return azimuths_deg, elevations_deg
 
 def resample_skyline(azimuths_deg: np.ndarray, elevations_deg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -51,3 +56,15 @@ def find_camera_azimuth(photo_azimuths_deg: np.ndarray, photo_deg: np.ndarray, d
     errors_deg = alignment_errors(photo_deg, dem_deg)
     best = errors_deg.argmin()      # position of the left edge of the photo
     return (dem_azimuths_deg[best] - photo_azimuths_deg[0]) % 360, errors_deg[best]     # returns the direction of the camera and the error
+
+def align_photo(rows_px: np.ndarray, width_px: int, height_px: int, focal_px: float, dem_azimuths_deg: np.ndarray, dem_deg: np.ndarray) -> tuple[float, float, float]:
+    """Return the azimuth of the camera, its pitch and the alignment error, in degrees."""
+    pitch_deg = 0       # first attempt: level camera
+    for _ in range(config.PITCH_ITERATIONS):
+        angles = pixels_to_angles(np.arange(width_px), rows_px, width_px, height_px, focal_px, pitch_deg)
+        photo_azimuths_deg, photo_deg = resample_skyline(angles[0], angles[1])
+        camera_azimuth_deg, error_deg = find_camera_azimuth(photo_azimuths_deg, photo_deg, dem_azimuths_deg, dem_deg)
+
+        dem_part_deg = np.interp(camera_azimuth_deg + photo_azimuths_deg, dem_azimuths_deg, dem_deg, period=360)     # the part of the DEM skyline seen in the photo
+        pitch_deg += dem_part_deg.mean() - photo_deg.mean()         # difference between the mean heights = missing tilt
+    return camera_azimuth_deg, pitch_deg, error_deg

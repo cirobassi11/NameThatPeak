@@ -28,3 +28,5 @@ SKY_NETWORK_STD = (0.229, 0.224, 0.225)         # standard deviation of R, G, B 
 SKY_THRESHOLD = 0.5                             # a pixel is sky if its probability is above this value
 
 FULL_FRAME_DIAGONAL_MM = 43.27                  # diagonal of a 36 x 24 mm sensor: reference for 35 mm equivalent focal lengths
+
+PITCH_ITERATIONS = 3                            # times the camera tilt is estimated: each time it gets more precise
