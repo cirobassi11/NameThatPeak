@@ -10,10 +10,13 @@ def focal_length_px(focal_length_35mm: float, width_px: int, height_px: int) -> 
     diagonal_px = np.hypot(width_px, height_px)     # Pythagoras
     return focal_length_35mm * diagonal_px / config.FULL_FRAME_DIAGONAL_MM
 
-def pixels_to_angles(columns_px: np.ndarray, rows_px: np.ndarray, width_px: int, height_px: int, focal_px: float, pitch_deg: float = 0) -> tuple[np.ndarray, np.ndarray]:
-    """Return the azimuth (from the photo center) and the elevation of each pixel, in degrees, for a camera tilted by pitch_deg (positive: upwards)."""
+def pixels_to_angles(columns_px: np.ndarray, rows_px: np.ndarray, width_px: int, height_px: int, focal_px: float, pitch_deg: float = 0, roll_deg: float = 0) -> tuple[np.ndarray, np.ndarray]:
+    """Return the azimuth (from the photo center) and the elevation of each pixel, in degrees, for a camera tilted by pitch_deg (positive: upwards) and turned sideways by roll_deg (positive: counter-clockwise)."""
     x = columns_px - (width_px - 1) / 2         # horizontal distance from the center (in pixel): positive to the right
     y = (height_px - 1) / 2 - rows_px           # vertical distance from the center (in pixel): positive upwards
+
+    roll = np.radians(roll_deg)
+    x, y = x * np.cos(roll) - y * np.sin(roll), x * np.sin(roll) + y * np.cos(roll)     # rotation around the center: straightens the photo
 
     pitch = np.radians(pitch_deg)
     up = y * np.cos(pitch) + focal_px * np.sin(pitch)           # rotation: how high the pixel really is
@@ -57,14 +60,25 @@ def find_camera_azimuth(photo_azimuths_deg: np.ndarray, photo_deg: np.ndarray, d
     best = errors_deg.argmin()      # position of the left edge of the photo
     return (dem_azimuths_deg[best] - photo_azimuths_deg[0]) % 360, errors_deg[best]     # returns the direction of the camera and the error
 
-def align_photo(rows_px: np.ndarray, width_px: int, height_px: int, focal_px: float, dem_azimuths_deg: np.ndarray, dem_deg: np.ndarray) -> tuple[float, float, float]:
+def align_photo(rows_px: np.ndarray, width_px: int, height_px: int, focal_px: float, dem_azimuths_deg: np.ndarray, dem_deg: np.ndarray, roll_deg: float = 0) -> tuple[float, float, float]:
     """Return the azimuth of the camera, its pitch and the alignment error, in degrees."""
     pitch_deg = 0       # first attempt: level camera
     for _ in range(config.PITCH_ITERATIONS):
-        angles = pixels_to_angles(np.arange(width_px), rows_px, width_px, height_px, focal_px, pitch_deg)
+        angles = pixels_to_angles(np.arange(width_px), rows_px, width_px, height_px, focal_px, pitch_deg, roll_deg)
         photo_azimuths_deg, photo_deg = resample_skyline(angles[0], angles[1])
         camera_azimuth_deg, error_deg = find_camera_azimuth(photo_azimuths_deg, photo_deg, dem_azimuths_deg, dem_deg)
 
         dem_part_deg = np.interp(camera_azimuth_deg + photo_azimuths_deg, dem_azimuths_deg, dem_deg, period=360)     # the part of the DEM skyline seen in the photo
         pitch_deg += dem_part_deg.mean() - photo_deg.mean()         # difference between the mean heights = missing tilt
     return camera_azimuth_deg, pitch_deg, error_deg
+
+def find_camera(rows_px: np.ndarray, width_px: int, height_px: int, focal_px: float, dem_azimuths_deg: np.ndarray, dem_deg: np.ndarray) -> tuple[float, float, float, float, float]:
+    """Try many focal lengths and rolls and return the best azimuth, pitch, roll (degrees), focal length (pixels) and error (degrees)."""
+    best_error_deg = np.inf     # any real error is smaller than this
+    for scale in np.linspace(1 - config.FOCAL_SEARCH_RANGE, 1 + config.FOCAL_SEARCH_RANGE, config.FOCAL_SEARCH_COUNT):      # 0.80, 0.81, ... 1.20
+        for roll_deg in np.linspace(-config.ROLL_SEARCH_MAX_DEG, config.ROLL_SEARCH_MAX_DEG, config.ROLL_SEARCH_COUNT):     # -2, -1.5, ... 2
+            azimuth_deg, pitch_deg, error_deg = align_photo(rows_px, width_px, height_px, focal_px * scale, dem_azimuths_deg, dem_deg, roll_deg)
+            if error_deg < best_error_deg:      # keep the best combination found so far
+                best_error_deg = error_deg
+                best_camera = (azimuth_deg, pitch_deg, roll_deg, focal_px * scale)
+    return *best_camera, best_error_deg

@@ -30,3 +30,8 @@ SKY_THRESHOLD = 0.5                             # a pixel is sky if its probabil
 FULL_FRAME_DIAGONAL_MM = 43.27                  # diagonal of a 36 x 24 mm sensor: reference for 35 mm equivalent focal lengths
 
 PITCH_ITERATIONS = 3                            # times the camera tilt is estimated: each time it gets more precise
+
+FOCAL_SEARCH_RANGE = 0.2                        # tried focal lengths: from 20% shorter to 20% longer than the declared one
+FOCAL_SEARCH_COUNT = 41                         # number of focal lengths tried: one every 1%
+ROLL_SEARCH_MAX_DEG = 2                         # tried rolls: from -2 to +2 degrees
+ROLL_SEARCH_COUNT = 9                           # number of rolls tried: one every 0.5 degrees
