@@ -40,7 +40,14 @@ Requires Python 3.11 or newer.
    done
    ```
 
-   To use the app in another area, change the latitudes and longitudes. Source: [Copernicus DEM on AWS](https://registry.opendata.aws/copernicus-dem/).
+      Source: [Copernicus DEM on AWS](https://registry.opendata.aws/copernicus-dem/).
+
+   To use the app in another area:
+   - change the latitudes and longitudes in the commands above;
+   - set the same area in `PEAKS_AREA_DEG` in `config.py`, as south, west, north, east. Each tile covers one degree, so tiles 45–47 and 9–13 give `(45, 9, 48, 14)`;
+   - delete `data/peaks.json`, if it exists.
+
+   The peaks (names and elevations) are downloaded automatically from [OpenStreetMap](https://www.openstreetmap.org/copyright) the first time they are needed.
 
 5. Download the sky segmentation network (U²-Net, 176 MB, no account needed). It finds the sky in the photo:
 
