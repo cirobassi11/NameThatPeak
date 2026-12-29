@@ -41,3 +41,6 @@ PEAKS_AREA_DEG = (45, 9, 48, 14)                                    # south, wes
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"            # server that answers queries on OpenStreetMap data
 OVERPASS_TIMEOUT_S = 180                                            # longest time we wait for the answer (seconds)
 HTTP_USER_AGENT = "mountain-labels/0.1 (university project)"        # tells the server which program is asking
+
+SUMMIT_SLOPE = 2                                                    # slope of the cone added on each summit: 2 m down for every meter away from it (63°)
+SUMMIT_MAX_RAISE_M = 400                                            # larger differences are considered mistakes in the map (meters)
