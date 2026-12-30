@@ -67,7 +67,7 @@ def elevation_angles(elevations_m: np.ndarray, distances_m: np.ndarray, observer
 
 def render_skyline(dem: Dem, latitude_deg: float, longitude_deg: float) -> tuple[np.ndarray, np.ndarray]:
     """Return the 360° skyline seen from a point: azimuths and elevation angles (degrees)."""
-    observer_elevation_m = elevation_at(dem, np.array([latitude_deg]), np.array([longitude_deg]))[0] + config.OBSERVER_HEIGHT_M # altitude of the observer
+    observer_elevation_m = observer_elevation(dem, latitude_deg, longitude_deg) # altitude of the observer
 
     azimuths_deg = np.arange(0, 360, config.SKYLINE_AZIMUTH_STEP_DEG)                                                       # all the directions (0, 0.1, 0.2, ... 359.9)
     distances_m = np.arange(config.SKYLINE_MIN_DISTANCE_M, config.SKYLINE_MAX_DISTANCE_M, config.SKYLINE_DISTANCE_STEP_M)   # all the distances (100, 130, 160, ...)
@@ -93,3 +93,7 @@ def azimuths_and_distances(latitude_deg: float, longitude_deg: float, latitudes_
     azimuths_deg = np.degrees(np.arctan2(east, north)) % 360    # direction: 0 = north, 90 = east
     arcs = np.arctan2(np.hypot(east, north), up)                # distances as angles at the center of the Earth (radians)
     return azimuths_deg, arcs * config.EARTH_RADIUS_M
+
+def observer_elevation(dem: Dem, latitude_deg: float, longitude_deg: float) -> float:
+    """Return the elevation of the camera (meters): the terrain plus the height of a person."""
+    return elevation_at(dem, np.array([latitude_deg]), np.array([longitude_deg]))[0] + config.OBSERVER_HEIGHT_M

@@ -5,7 +5,8 @@ import os
 import numpy as np
 import requests
 import config
-from core.dem import Dem, elevation_at
+from core.dem import Dem, azimuths_and_distances, elevation_angles, elevation_at, observer_elevation
+from core.matching import angles_to_pixels
 
 def download_peaks() -> list[dict]:
     """Download the peaks of the area that have a name and an elevation."""
@@ -55,3 +56,32 @@ def restore_summits(dem: Dem, peaks: list[dict]) -> None:
         distances_m = np.hypot((top + rows - row) * cell_height_m, (left + columns - column) * cell_width_m)    # distance of each cell from the peak
         cone_m = elevation_m - config.SUMMIT_SLOPE * distances_m
         np.maximum(area_m, cone_m, out=area_m)                  # keeps the higher one between terrain and cone, and writes it in the DEM
+
+def peaks_in_photo(dem: Dem, peaks: list[dict], latitude_deg: float, longitude_deg: float, camera_azimuth_deg: float, pitch_deg: float, roll_deg: float, focal_px: float, width_px: int, height_px: int) -> list[dict]:
+    """Return the peaks that fall inside the photo, adding to each one its direction, distance and pixel. They may be hidden by other mountains."""
+    # one array for each property
+    latitudes_deg = np.array([peak["latitude_deg"] for peak in peaks])
+    longitudes_deg = np.array([peak["longitude_deg"] for peak in peaks])
+    elevations_m = np.array([peak["elevation_m"] for peak in peaks])
+
+    azimuths_deg, distances_m = azimuths_and_distances(latitude_deg, longitude_deg, latitudes_deg, longitudes_deg)                              # azimuth and distance of each peak
+    angles_deg = elevation_angles(elevations_m, distances_m, observer_elevation(dem, latitude_deg, longitude_deg))                              # angle of each peak
+    columns_px, rows_px = angles_to_pixels(azimuths_deg - camera_azimuth_deg, angles_deg, width_px, height_px, focal_px, pitch_deg, roll_deg)   # pixel of each peak
+
+    inside = (columns_px >= 0) & (columns_px < width_px) & (rows_px >= 0) & (rows_px < height_px)                   # inside the borders of the photo
+    in_range = (distances_m > config.SKYLINE_MIN_DISTANCE_M) & (distances_m < config.SKYLINE_MAX_DISTANCE_M)        # same distances as the skyline
+
+    found = []
+    for index in np.flatnonzero(inside & in_range):     # positions of the peaks that satisfy both conditions
+        found.append({
+            "name": peaks[index]["name"],
+            "latitude_deg": peaks[index]["latitude_deg"],
+            "longitude_deg": peaks[index]["longitude_deg"],
+            "elevation_m": peaks[index]["elevation_m"],
+            "azimuth_deg": azimuths_deg[index],
+            "distance_m": distances_m[index],
+            "angle_deg": angles_deg[index],
+            "column_px": columns_px[index],
+            "row_px": rows_px[index],
+        })
+    return found
