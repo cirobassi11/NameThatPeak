@@ -79,3 +79,17 @@ def render_skyline(dem: Dem, latitude_deg: float, longitude_deg: float) -> tuple
         angles_deg = elevation_angles(elevations_m, distances_m, observer_elevation_m)                              # angular altitude of the points 
         skyline_deg[index] = np.nanmax(angles_deg)                                                                  # the point that looks highest hides all the others (nan = outside the DEM)
     return azimuths_deg, skyline_deg
+
+def azimuths_and_distances(latitude_deg: float, longitude_deg: float, latitudes_deg: np.ndarray, longitudes_deg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return the azimuths (degrees) and the distances (meters) of the given points, seen from a position: the inverse of points_along_ray."""
+    latitude, latitudes = np.radians(latitude_deg), np.radians(latitudes_deg)
+    longitude_offsets = np.radians(longitudes_deg - longitude_deg)
+
+    # position of each point on a sphere of radius 1, as seen from the observer
+    east = np.cos(latitudes) * np.sin(longitude_offsets)
+    north = np.cos(latitude) * np.sin(latitudes) - np.sin(latitude) * np.cos(latitudes) * np.cos(longitude_offsets)
+    up = np.sin(latitude) * np.sin(latitudes) + np.cos(latitude) * np.cos(latitudes) * np.cos(longitude_offsets)
+
+    azimuths_deg = np.degrees(np.arctan2(east, north)) % 360    # direction: 0 = north, 90 = east
+    arcs = np.arctan2(np.hypot(east, north), up)                # distances as angles at the center of the Earth (radians)
+    return azimuths_deg, arcs * config.EARTH_RADIUS_M

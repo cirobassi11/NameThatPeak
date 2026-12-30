@@ -82,3 +82,20 @@ def find_camera(rows_px: np.ndarray, width_px: int, height_px: int, focal_px: fl
                 best_error_deg = error_deg
                 best_camera = (azimuth_deg, pitch_deg, roll_deg, focal_px * scale)
     return *best_camera, best_error_deg
+
+def angles_to_pixels(azimuths_deg: np.ndarray, elevations_deg: np.ndarray, width_px: int, height_px: int, focal_px: float, pitch_deg: float, roll_deg: float) -> tuple[np.ndarray, np.ndarray]:
+    """Return the column and the row where each direction appears in the photo (NaN if it is behind the camera): the inverse of pixels_to_angles."""
+    azimuths, elevations = np.radians(azimuths_deg), np.radians(elevations_deg)     # azimuths are measured from the photo center
+    pitch, roll = np.radians(pitch_deg), np.radians(roll_deg)
+
+    x = np.cos(elevations) * np.sin(azimuths)           # each direction as an arrow of length 1: how much it goes to the right
+    up = np.sin(elevations)                             # how much it goes up
+    forward = np.cos(elevations) * np.cos(azimuths)     # how much it goes forward
+
+    y = up * np.cos(pitch) - forward * np.sin(pitch)            # opposite rotation of the pitch
+    depth = up * np.sin(pitch) + forward * np.cos(pitch)        # how far it is along the direction of the camera
+    depth = np.where(depth > 0, depth, np.nan)                  # what is behind the camera is not in the photo
+
+    x, y = x / depth * focal_px, y / depth * focal_px           # projection on the photo (pixel from the center)
+    x, y = x * np.cos(roll) + y * np.sin(roll), y * np.cos(roll) - x * np.sin(roll)     # opposite rotation of the roll
+    return x + (width_px - 1) / 2, (height_px - 1) / 2 - y      # column and row
