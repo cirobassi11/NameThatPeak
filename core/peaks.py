@@ -5,7 +5,7 @@ import os
 import numpy as np
 import requests
 import config
-from core.dem import Dem, azimuths_and_distances, elevation_angles, elevation_at, observer_elevation
+from core.dem import Dem, azimuths_and_distances, elevation_angles, elevation_at, observer_elevation, points_along_ray
 from core.matching import angles_to_pixels
 
 def download_peaks() -> list[dict]:
@@ -85,3 +85,15 @@ def peaks_in_photo(dem: Dem, peaks: list[dict], latitude_deg: float, longitude_d
             "row_px": rows_px[index],
         })
     return found
+
+def visible_peaks(dem: Dem, peaks: list[dict], latitude_deg: float, longitude_deg: float) -> list[dict]:
+    """Return only the peaks that are not hidden by the terrain in front of them."""
+    observer_elevation_m = observer_elevation(dem, latitude_deg, longitude_deg)
+    visible = []
+    for peak in peaks:
+        distances_m = np.arange(config.SKYLINE_MIN_DISTANCE_M, peak["distance_m"], config.SKYLINE_DISTANCE_STEP_M)      # from us to the peak
+        latitudes_deg, longitudes_deg = points_along_ray(latitude_deg, longitude_deg, peak["azimuth_deg"], distances_m)
+        terrain_deg = elevation_angles(elevation_at(dem, latitudes_deg, longitudes_deg), distances_m, observer_elevation_m)     # how high the terrain appears
+        if peak["angle_deg"] + config.PEAK_TOLERANCE_DEG >= np.nanmax(terrain_deg):     # nothing in front appears higher than the peak
+            visible.append(peak)
+    return visible
