@@ -44,3 +44,6 @@ HTTP_USER_AGENT = "mountain-labels/0.1 (university project)"        # tells the 
 
 SUMMIT_SLOPE = 2                                                    # slope of the cone added on each summit: 2 m down for every meter away from it (63°)
 SUMMIT_MAX_RAISE_M = 400                                            # larger differences are considered mistakes in the map (meters)
+
+AZIMUTH_SEARCH_RANGE_DEG = 5                                        # focal length and roll can move the first azimuth found by at most this much (degrees)
+PEAK_TOLERANCE_DEG = 0.1                                            # a peak is still visible if the terrain in front covers it by less than this (degrees)

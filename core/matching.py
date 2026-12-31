@@ -74,11 +74,13 @@ def align_photo(rows_px: np.ndarray, width_px: int, height_px: int, focal_px: fl
 
 def find_camera(rows_px: np.ndarray, width_px: int, height_px: int, focal_px: float, dem_azimuths_deg: np.ndarray, dem_deg: np.ndarray) -> tuple[float, float, float, float, float]:
     """Try many focal lengths and rolls and return the best azimuth, pitch, roll (degrees), focal length (pixels) and error (degrees)."""
+    first_azimuth_deg = align_photo(rows_px, width_px, height_px, focal_px, dem_azimuths_deg, dem_deg)[0]       # direction found with the declared focal length
     best_error_deg = np.inf     # any real error is smaller than this
     for scale in np.linspace(1 - config.FOCAL_SEARCH_RANGE, 1 + config.FOCAL_SEARCH_RANGE, config.FOCAL_SEARCH_COUNT):      # 0.80, 0.81, ... 1.20
         for roll_deg in np.linspace(-config.ROLL_SEARCH_MAX_DEG, config.ROLL_SEARCH_MAX_DEG, config.ROLL_SEARCH_COUNT):     # -2, -1.5, ... 2
             azimuth_deg, pitch_deg, error_deg = align_photo(rows_px, width_px, height_px, focal_px * scale, dem_azimuths_deg, dem_deg, roll_deg)
-            if error_deg < best_error_deg:      # keep the best combination found so far
+            difference_deg = abs((azimuth_deg - first_azimuth_deg + 180) % 360 - 180)                   # angle between the two directions (359° and 1° differ by 2°)
+            if difference_deg <= config.AZIMUTH_SEARCH_RANGE_DEG and error_deg < best_error_deg:        # keep the best combination found so far
                 best_error_deg = error_deg
                 best_camera = (azimuth_deg, pitch_deg, roll_deg, focal_px * scale)
     return *best_camera, best_error_deg
